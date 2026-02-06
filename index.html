@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GCS 格拉斯哥昏迷指數評估教學系統</title>
+    <style>
+        :root {
+            --primary-color: #00897B;
+            --secondary-color: #E0F2F1;
+            --text-color: #333;
+            --alert-color: #D32F2F;
+        }
+
+        body {
+            font-family: "Microsoft JhengHei", "Heiti TC", sans-serif;
+            background-color: #f5f5f5;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+        }
+
+        .container {
+            background: white;
+            width: 100%;
+            max-width: 600px;
+            border-radius: 15px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            overflow: hidden;
+            padding: 25px;
+        }
+
+        h1 {
+            color: var(--primary-color);
+            text-align: center;
+            font-size: 1.5rem;
+            margin-bottom: 10px;
+        }
+
+        .description {
+            font-size: 0.9rem;
+            color: #666;
+            margin-bottom: 20px;
+            line-height: 1.6;
+            background: var(--secondary-color);
+            padding: 15px;
+            border-radius: 8px;
+        }
+
+        .progress-bar {
+            height: 8px;
+            background: #e0e0e0;
+            border-radius: 4px;
+            margin-bottom: 25px;
+            overflow: hidden;
+        }
+        
+        .progress-fill {
+            height: 100%;
+            background: var(--primary-color);
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+
+        .question-card {
+            display: none;
+        }
+
+        .question-card.active {
+            display: block;
+            animation: fadeIn 0.5s;
+        }
+
+        .option-group {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .option-btn {
+            background: white;
+            border: 2px solid #ddd;
+            padding: 15px;
+            border-radius: 10px;
+            text-align: left;
+            cursor: pointer;
+            transition: all 0.2s;
+            position: relative;
+        }
+
+        .option-btn:hover {
+            border-color: var(--primary-color);
+            background: var(--secondary-color);
+        }
+
+        .option-btn.selected {
+            border-color: var(--primary-color);
+            background: var(--primary-color);
+            color: white;
+        }
+
+        .score-badge {
+            float: right;
+            font-weight: bold;
+            font-size: 1.1em;
+        }
+
+        /* 新增：圖片樣式設定 */
+        .instruction-img {
+            width: 100%;           /* 寬度填滿 */
+            height: auto;          /* 高度自動維持比例 */
+            border-radius: 8px;    /* 圓角 */
+            margin-bottom: 15px;   /* 下方留白 */
+            border: 1px solid #ddd; /* 淡淡的邊框 */
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+            display: block;
+        }
+
+        /* 處理圖片載入失敗時的樣子 */
+        .instruction-img:after { 
+            content: "⚠️ 圖片載入失敗，請確認檔名是否為 E.jpg / V.jpg / M.jpg 且與網頁在同一資料夾";
+            display: block;
+            font-size: 14px;
+            color: red;
+            background: #ffebee;
+            padding: 10px;
+        }
+
+        .nav-btns {
+            margin-top: 30px;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        button.nav {
+            padding: 10px 25px;
+            border: none;
+            border-radius: 5px;
+            font-size: 1rem;
+            cursor: pointer;
+        }
+
+        button.next {
+            background-color: var(--primary-color);
+            color: white;
+        }
+
+        button.prev {
+            background-color: #ddd;
+            color: #333;
+        }
+
+        .result-box {
+            text-align: center;
+            padding: 20px;
+        }
+
+        .total-score {
+            font-size: 4rem;
+            color: var(--primary-color);
+            font-weight: bold;
+        }
+
+        .clinical-note {
+            background: #fff3e0;
+            color: #e65100;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 20px;
+            text-align: left;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>GCS 昏迷指數評估教學</h1>
+    
+    <div class="progress-bar">
+        <div class="progress-fill" id="progress"></div>
+    </div>
+
+    <div class="question-card active" id="step1">
+        <h3>1. 睜眼反應 (Eye Opening, E)</h3>
+        <p class="description">請觀察病人的眼睛張開情況。若眼皮水腫無法張開，應記錄為 'C'。</p>
+        
+        <img src="E.jpg" class="instruction-img" alt="睜眼反應評估示意圖">
+
+        <div class="option-group" id="opt-group-E">
+            <div class="option-btn" onclick="selectOption('E', 4, this)">
+                主動地睜開眼睛 (Spontaneous)
+                <span class="score-badge">4分</span>
+            </div>
+            <div class="option-btn" onclick="selectOption('E', 3, this)">
+                聽到呼喚後會睜眼 (To Speech)
+                <span class="score-badge">3分</span>
+            </div>
+            <div class="option-btn" onclick="selectOption('E', 2, this)">
+                有刺激或痛楚會睜眼 (To Pain)
+                <span class="score-badge">2分</span>
+            </div>
+            <div class="option-btn" onclick="selectOption('E', 1, this)">
+                對於刺激無反應 (None)
+                <span class="score-badge">1分</span>
+            </div>
+        </div>
+        <div class="nav-btns">
+            <button class="nav prev" style="visibility: hidden;">上一步</button>
+            <button class="nav next" onclick="nextStep(2)">下一步</button>
+        </div>
+    </div>
+
+    <div class="question-card" id="step2">
+        <h3>2. 語言反應 (Verbal Response, V)</h3>
+        <p class="description">請評估病人的說話與溝通能力。若有插管可記錄 'T' 或 'E'。</p>
+
+        <img src="V.jpg" class="instruction-img" alt="語言反應評估示意圖">
+
+        <div class="option-group" id="opt-group-V">
+            <div class="option-btn" onclick="selectOption('V', 5, this)">
+                說話有條理，會與人交談 (Oriented)
+                <span class="score-badge">5分</span>
+            </div>
+            <div class="option-btn" onclick="selectOption('V', 4, this)">
+                可應答，但說話無邏輯性 (Confused)
+                <span class="score-badge">4分</span>
+            </div>
+            <div class="option-btn" onclick="selectOption('V', 3, this)">
+                可說出單字或胡言亂語 (Inappropriate Words)
+                <span class="score-badge">3分</span>
+            </div>
+            <div class="option-btn" onclick="selectOption('V', 2, this)">
+                可發出無法理解的聲音 (Incomprehensible Sounds)
+                <span class="score-badge">2分</span>
+            </div>
+            <div class="option-btn" onclick="selectOption('V', 1, this)">
+                無任何反應 (None)
+                <span class="score-badge">1分</span>
+            </div>
+        </div>
+        <div class="nav-btns">
+            <button class="nav prev" onclick="prevStep(1)">上一步</button>
+            <button class="nav next" onclick="nextStep(3)">下一步</button>
+        </div>
+    </div>
+
+    <div class="question-card" id="step3">
+        <h3>3. 運動反應 (Motor Response, M)</h3>
+        <p class="description">觀察肢體對指令或疼痛刺激的反應。</p>
+
+        <img src="M.jpg" class="instruction-img" alt="運動反應評估示意圖">
+
+        <div class="option-group" id="opt-group-M">
+            <div class="option-btn" onclick="selectOption('M', 6, this)">
+                可遵從指令做出動作 (Obey Commands)
+                <span class="score-badge">6分</span>
+            </div>
+            <div class="option-btn" onclick="selectOption('M', 5, this)">
+                可定出疼痛刺激部位，並除去痛刺激 (Localizes Pain)
+                <span class="score-badge">5分</span>
+            </div>
+            <div class="option-btn" onclick="selectOption('M', 4, this)">
+                可定出疼痛刺激部位，但無法除去痛刺激 (Withdrawal)
+                <span class="score-badge">4分</span>
+            </div>
+            <div class="option-btn" onclick="selectOption('M', 3, this)">
+                肢體會彎曲，試圖迴避 (Abnormal Flexion)
+                <span class="score-badge">3分</span>
+            </div>
+            <div class="option-btn" onclick="selectOption('M', 2, this)">
+                肢體會異常伸展或僵直之姿勢 (Extension)
+                <span class="score-badge">2分</span>
+            </div>
+            <div class="option-btn" onclick="selectOption('M', 1, this)">
+                無任何肢體反應 (None)
+                <span class="score-badge">1分</span>
+            </div>
+        </div>
+        <div class="nav-btns">
+            <button class="nav prev" onclick="prevStep(2)">上一步</button>
+            <button class="nav next" onclick="showResult()">查看結果</button>
+        </div>
+    </div>
+
+    <div class="question-card" id="result-page">
+        <h3>評估結果 (Assessment Result)</h3>
+        <div class="result-box">
+            <p>GCS 總分</p>
+            <div class="total-score" id="final-score">--</div>
+            <p id="score-breakdown" style="color:#666; font-size:1.2rem;">E:? V:? M:?</p>
+        </div>
+
+        <div class="clinical-note">
+            <strong>⚠️ 臨床評估指引：</strong>
+            <ul style="margin-top:10px; padding-left:20px;">
+                <li id="coma-warning"></li>
+                <li>GCS滿分為15分，表示意識清醒。</li>
+                <li>總分小於或等於7分，表示深度昏迷。</li>
+            </ul>
+        </div>
+
+        <div class="nav-btns">
+            <button class="nav next" style="width:100%" onclick="location.reload()">重新評估</button>
+        </div>
+    </div>
+
+</div>
+
+<script>
+    let scores = { E: 0, V: 0, M: 0 };
+
+    function selectOption(category, value, element) {
+        scores[category] = value;
+        let group = document.getElementById(`opt-group-${category}`);
+        let buttons = group.getElementsByClassName('option-btn');
+        for (let btn of buttons) { btn.classList.remove('selected'); }
+        element.classList.add('selected');
+    }
+
+    function nextStep(stepNumber) {
+        let currentStepCategory = stepNumber === 2 ? 'E' : (stepNumber === 3 ? 'V' : 'M');
+        
+        if (stepNumber === 2 && scores['E'] === 0) { alert('請先選擇睜眼反應分數'); return; }
+        if (stepNumber === 3 && scores['V'] === 0) { alert('請先選擇語言反應分數'); return; }
+
+        document.querySelectorAll('.question-card').forEach(card => card.classList.remove('active'));
+        document.getElementById(`step${stepNumber}`).classList.add('active');
+
+        let progress = (stepNumber - 1) / 3 * 100;
+        document.getElementById('progress').style.width = `${progress}%`;
+    }
+
+    function prevStep(stepNumber) {
+        document.querySelectorAll('.question-card').forEach(card => card.classList.remove('active'));
+        document.getElementById(`step${stepNumber}`).classList.add('active');
+        let progress = (stepNumber - 1) / 3 * 100;
+        document.getElementById('progress').style.width = `${progress}%`;
+    }
+
+    function showResult() {
+        if (scores['M'] === 0) { alert('請先選擇運動反應分數'); return; }
+
+        let total = scores.E + scores.V + scores.M;
+        document.querySelectorAll('.question-card').forEach(card => card.classList.remove('active'));
+        document.getElementById('result-page').classList.add('active');
+        document.getElementById('progress').style.width = '100%';
+
+        document.getElementById('final-score').innerText = total;
+        document.getElementById('score-breakdown').innerText = `E${scores.E} V${scores.V} M${scores.M}`;
+
+        let warningText = "";
+        if (total <= 7) {
+            warningText = "🚨 總分小於或等於7分：表示處於昏迷期，需要嚴密之觀察及護理照顧。";
+            document.querySelector('.total-score').style.color = "#D32F2F";
+        } else if (total === 15) {
+            warningText = "✅ 總分為15分：表示病人意識清醒、有警覺性。";
+            document.querySelector('.total-score').style.color = "#00897B";
+        } else {
+            warningText = "⚠️ 指數異常：請持續監測意識變化。";
+            document.querySelector('.total-score').style.color = "#FF9800";
+        }
+        document.getElementById('coma-warning').innerText = warningText;
+    }
+</script>
+
+</body>
+</html>
